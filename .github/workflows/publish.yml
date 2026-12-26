@@ -1,0 +1,78 @@
+name: Publish verified Wisso bundle
+
+on:
+  push:
+    branches: ['publish/v*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: distribution
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+
+      - name: Validate the incoming bundle and metadata
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version patches-bundle.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          [[ "$GITHUB_REF_NAME" == "publish/$tag" ]]
+          file="patches-$version.mpp"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file"
+          test "$(jq -er .download_url patches-bundle.json)" = "$url"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$file"
+          test "$(git diff --name-only HEAD^^ HEAD^)" = patches-bundle.json
+          test -f "$file" && test ! -L "$file"
+          git fetch --no-tags origin main
+          base=$(git rev-parse HEAD^^)
+          test "$base" = "$(git rev-parse FETCH_HEAD)"
+          test "$(git show "$base:patches-bundle.json" | jq -er .public_key)" = "$(jq -er .public_key patches-bundle.json)"
+          previous=$(git show "$base:patches-bundle.json" | jq -er .version)
+          dpkg --compare-versions "$version" gt "$previous"
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          test "$(git log -1 --format=%s)" = "SHA256 $sha"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "FILE=$file" >> "$GITHUB_ENV"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      # This attests the public distribution step. The signed build runs privately.
+      - name: Attest the distribution
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.release.outputs.file }}
+
+      - name: Publish the release before advancing the feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only the metadata commit goes onto main. The bundle stays a release asset.
+          git push origin "HEAD^:refs/tags/$TAG"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            printf 'Download **%s** for Morphe. [Installation guide](https://github.com/%s#installation)\n\n**SHA-256**\n\n`%s`\n' \
+              "$FILE" "$GITHUB_REPOSITORY" "$SHA" > "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" "$FILE" --verify-tag --title "Wisso $TAG" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          fi
+          digest=$(gh release view "$TAG" --json assets,isDraft,isPrerelease |
+            jq -er --arg file "$FILE" 'select(.isDraft == false and .isPrerelease == false) | .assets[] | select(.name == $file) | .digest')
+          test "$digest" = "sha256:$SHA"
+          gh release download "$TAG" --pattern "$FILE" --dir "$RUNNER_TEMP/download"
+          cmp "$FILE" "$RUNNER_TEMP/download/$FILE"
+          git push origin "HEAD^:refs/heads/main"
+          git push origin --delete "$GITHUB_REF_NAME"
