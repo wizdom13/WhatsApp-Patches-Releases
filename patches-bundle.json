@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
-  "created_at": "2026-12-25T23:53:17",
-  "description": "Privacy settings add controls for presence, read receipts and incoming calls on WhatsApp 2.26.48.72.",
-  "download_url": "https://github.com/wizdom13/WhatsApp-Patches-Releases/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "version": "1.3.0",
+  "created_at": "2026-12-25T23:53:21",
+  "description": "General and Status settings add timestamp formatting, playback controls and status notifications on WhatsApp 2.26.48.72.",
+  "download_url": "https://github.com/wizdom13/WhatsApp-Patches-Releases/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": ""
 }
