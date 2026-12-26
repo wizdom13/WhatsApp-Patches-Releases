@@ -1,6 +1,6 @@
-# Wisso WhatsApp & Universal Patches
+# Wisso WhatsApp Patches
 
-This repository distributes Wisso patch bundles for [Morphe](https://github.com/MorpheApp/morphe-desktop). Bring your own original Android app package.
+This repository distributes Wisso patch bundles for [Morphe](https://github.com/MorpheApp/morphe-desktop). Starting with v1.9.0, the bundle contains 25 patches for standard WhatsApp on Android (`com.whatsapp`). Supply your own original WhatsApp APK.
 
 [Latest release](https://github.com/wizdom13/WhatsApp-Patches-Releases/releases/latest) · [All releases](https://github.com/wizdom13/WhatsApp-Patches-Releases/releases) · [Update feed](https://raw.githubusercontent.com/wizdom13/WhatsApp-Patches-Releases/main/patches-bundle.json)
 
@@ -18,6 +18,8 @@ If you previously added the development repository, switch to this URL for futur
 ## WhatsApp settings
 
 Use the standard WhatsApp Android app. The experimental settings categories target **2.26.48.72 (264807200)**. Select the patches you want, review the patch log and open **Settings → Wisso WhatsApp** in the patched app.
+
+**Upgrading from v1.8.0** — Choose **Privacy settings (Experimental)** for **Allow screenshots** and **Disable usage data**. Both switches start off. The app name, package name, version code and device & network patches are now listed under WhatsApp. If you only want a different launcher label, choose **Change app name**. Changing the package name can break startup or registration. [Read the upgrade notes](https://github.com/wizdom13/WhatsApp-Patches-Releases/releases/tag/v1.9.0).
 
 Back up chats and media before testing. Modified clients may put your account at risk. Transcription and inline translation are off by default. Enabling these features sends audio or text to an external provider and may incur charges.
 
